@@ -1,0 +1,53 @@
+{
+  "shadow": {
+    "adaptive": {
+      "block": 15,
+      "C": 15
+    },
+    "normalized_adaptive": {
+      "ksize": 251,
+      "block": 11,
+      "C": 15,
+      "m": 230,
+      "bg_method": "gaussian",
+      "thresh": "adaptive"
+    }
+  },
+  "noise": {
+    "gaussian": {
+      "ksize": 3
+    },
+    "nlm": {
+      "h": 4
+    },
+    "adaptive_nlm": {
+      "k": 2.0,
+      "estimator": "flat"
+    }
+  },
+  "distance_windows": {
+    "20": {
+      "ksize": 251,
+      "block": 7
+    },
+    "35": {
+      "ksize": 251,
+      "block": 11
+    },
+    "50": {
+      "ksize": 151,
+      "block": 41
+    }
+  },
+  "combined": {
+    "shadow": {
+      "ksize": 151,
+      "block": 25,
+      "C": 15,
+      "thresh": "adaptive"
+    },
+    "noise": {
+      "k": 1.0
+    }
+  }
+}

@@ -1,0 +1,16 @@
+Notes on Campus Water Use
+Thresholding converts a grayscale image into black and white by comparing each pixel with a threshold value. A single global threshold works well when the lighting is uniform, but a local threshold that adapts to nearby pixels is better for uneven illumination.
+A good backup plan keeps three copies of important files on at least two different kinds of storage, with one copy kept off site. Test the backups regularly by restoring a few files, because a backup that cannot be restored is not really a backup at all.
+Summary of Measurements
+Name Count Price Amount
+Cables 73 81.19 5926.87
+Tape 85 89.82 7634.70
+Markers 186 3.13 582.18
+Toner 83 37.41 3105.03
+Fuses 55 6.51 358.05
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+Our committee met on the second Thursday of each month to review requests for new tools and supplies. Requests under fifty dollars were approved immediately, while larger purchases required two quotes and a short written justification signed by the lab manager.
+The garden produced more tomatoes than any previous year, largely because volunteers installed drip irrigation in April. Squash and beans did well along the fence, while the lettuce beds struggled during the hot weeks of July and were replanted in early September.
+The kitchen budget was reduced by twelve percent this quarter, so bulk purchases of rice, flour, and dried beans were moved to a cheaper supplier. Fresh produce is still ordered twice a week, but the delivery window has shifted from Monday to Wednesday.
+Measurements were taken with calibrated instruments; reported values are rounded and may differ slightly from the original logs. Missing entries indicate that no reading was recorded on that day.
+Page ID p01

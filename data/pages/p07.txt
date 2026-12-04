@@ -1,0 +1,16 @@
+Community Garden Annual Summary
+Before replacing a bicycle chain, measure how far it has stretched. A worn chain wears the rear cogs quickly, so checking it every few months can save money. Clean the drivetrain with a dry rag first, then apply a small amount of oil to each roller and wipe away the excess.
+Recycling bins were added to every floor in March, and the amount of paper sent to the landfill dropped by almost a third. Glass and metal are collected on Fridays. Please rinse containers before placing them in the bin, and flatten all cardboard boxes.
+Parts and Prices
+Name Count Price Amount
+Folders 235 39.09 9186.15
+Clamps 235 69.97 16442.95
+Sensors 216 39.34 8497.44
+Labels 83 68.33 5671.39
+Fuses 186 36.79 6842.94
+Each seminar begins at four in the afternoon and lasts about one hour, including questions. Speakers are asked to send their slides by noon on the day of the talk so that the room computer can be tested. Light refreshments are served in the hallway afterward.
+Thresholding converts a grayscale image into black and white by comparing each pixel with a threshold value. A single global threshold works well when the lighting is uniform, but a local threshold that adapts to nearby pixels is better for uneven illumination.
+The kitchen budget was reduced by twelve percent this quarter, so bulk purchases of rice, flour, and dried beans were moved to a cheaper supplier. Fresh produce is still ordered twice a week, but the delivery window has shifted from Monday to Wednesday.
+The oscilloscope in room 214 was recalibrated after students reported a small offset on channel two. Three function generators were sent for repair, and two new power supplies were added to the shared bench. All equipment must be returned to the cabinet before six.
+Measurements were taken with calibrated instruments; reported values are rounded and may differ slightly from the original logs. Missing entries indicate that no reading was recorded on that day.
+Page ID p07

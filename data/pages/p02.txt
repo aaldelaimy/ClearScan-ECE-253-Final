@@ -1,0 +1,16 @@
+Quarterly Lab Equipment Report
+Our committee met on the second Thursday of each month to review requests for new tools and supplies. Requests under fifty dollars were approved immediately, while larger purchases required two quotes and a short written justification signed by the lab manager.
+During the winter break, the building will be open from nine to five on weekdays only. Card access will be disabled on weekends, and the heating will be reduced to save energy. Anyone who needs to work late should contact the facilities office in advance.
+Costs and Quantities
+Part Units Cost Sum
+Cables 66 32.29 2131.14
+Lenses 121 95.12 11509.52
+Folders 189 26.34 4978.26
+Gloves 51 85.94 4382.94
+Clamps 71 60.67 4307.57
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+The oscilloscope in room 214 was recalibrated after students reported a small offset on channel two. Three function generators were sent for repair, and two new power supplies were added to the shared bench. All equipment must be returned to the cabinet before six.
+The parking structure on the east side will close for repairs from the first of June until the end of August. During this period, visitors should use the west lot and take the free shuttle, which runs every ten minutes from seven in the morning until nine at night.
+The orchestra rehearses on Monday and Wednesday evenings in the music hall. New members are welcome at the start of each term and do not need to audition, although they should be able to read sheet music and attend at least three rehearsals each month.
+Fine print test: small characters occupy very few pixels in a distant photograph, which makes them sensitive to noise, blur, and resampling during perspective correction.
+Page ID p02

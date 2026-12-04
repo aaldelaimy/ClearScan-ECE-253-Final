@@ -1,0 +1,16 @@
+Kitchen Inventory and Budget
+The oscilloscope in room 214 was recalibrated after students reported a small offset on channel two. Three function generators were sent for repair, and two new power supplies were added to the shared bench. All equipment must be returned to the cabinet before six.
+Before replacing a bicycle chain, measure how far it has stretched. A worn chain wears the rear cogs quickly, so checking it every few months can save money. Clean the drivetrain with a dry rag first, then apply a small amount of oil to each roller and wipe away the excess.
+Expenses by Week
+Name Count Price Amount
+Batteries 232 99.96 23190.72
+Toner 136 16.87 2294.32
+Resistors 44 39.75 1749.00
+Pipettes 32 22.88 732.16
+Filters 88 68.72 6047.36
+When a continuous signal is sampled, the sampling rate must exceed twice the highest frequency present, or aliasing will fold high frequencies onto lower ones. In practice, an analog low-pass filter is placed before the converter to remove energy above the Nyquist frequency.
+The garden produced more tomatoes than any previous year, largely because volunteers installed drip irrigation in April. Squash and beans did well along the fence, while the lettuce beds struggled during the hot weeks of July and were replanted in early September.
+During the winter break, the building will be open from nine to five on weekdays only. Card access will be disabled on weekends, and the heating will be reduced to save energy. Anyone who needs to work late should contact the facilities office in advance.
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+Measurements were taken with calibrated instruments; reported values are rounded and may differ slightly from the original logs. Missing entries indicate that no reading was recorded on that day.
+Page ID p10

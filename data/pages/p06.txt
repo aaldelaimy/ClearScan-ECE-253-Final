@@ -1,0 +1,16 @@
+Introduction to Signal Sampling
+Students may reserve group study rooms up to seven days in advance. Each reservation lasts at most three hours, and rooms that remain empty for twenty minutes are released to the next person in line. Quiet floors do not allow phone calls or video meetings.
+Perspective distortion makes the far edge of a page look shorter than the near edge, so a rectangular sheet appears as a trapezoid. Correcting it requires locating the corners of the page and warping the image so that those corners map to a rectangle.
+Observed Values
+Item Qty Unit Total
+Lenses 128 1.22 156.16
+Tape 171 46.23 7905.33
+Paper 227 84.13 19097.51
+Resistors 191 85.58 16345.78
+Pipettes 37 81.30 3008.10
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+Our committee met on the second Thursday of each month to review requests for new tools and supplies. Requests under fifty dollars were approved immediately, while larger purchases required two quotes and a short written justification signed by the lab manager.
+Please label every container with the date it was opened and the initials of the person who opened it. Chemicals without a label will be removed during the weekly inspection. Waste must be placed in the correct bin and never poured down the sink.
+Bring a printed copy of the permission form, a refillable water bottle, and comfortable shoes for walking on uneven ground. The bus leaves the main entrance at eight sharp and will not wait for late arrivals. Lunch is provided, but please report any food allergies in advance.
+Prices and schedules are subject to change without notice. This document is provided for planning purposes only and does not constitute a contract. Questions should be sent to the front office during regular business hours.
+Page ID p06

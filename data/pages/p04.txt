@@ -1,0 +1,16 @@
+Library Hours and Study Spaces
+A homography is a projective transformation that maps points on one plane to points on another. Four point correspondences are enough to determine it, as long as no three of the points lie on a single line. Straight lines remain straight after the mapping.
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+Schedule Overview
+Name Count Price Amount
+Sensors 74 58.06 4296.44
+Gloves 118 93.46 11028.28
+Batteries 95 22.58 2145.10
+Pipettes 158 61.11 9655.38
+Resistors 91 95.93 8729.63
+During the winter break, the building will be open from nine to five on weekdays only. Card access will be disabled on weekends, and the heating will be reduced to save energy. Anyone who needs to work late should contact the facilities office in advance.
+Each seminar begins at four in the afternoon and lasts about one hour, including questions. Speakers are asked to send their slides by noon on the day of the talk so that the room computer can be tested. Light refreshments are served in the hallway afterward.
+The kitchen budget was reduced by twelve percent this quarter, so bulk purchases of rice, flour, and dried beans were moved to a cheaper supplier. Fresh produce is still ordered twice a week, but the delivery window has shifted from Monday to Wednesday.
+The survey received four hundred and twelve responses, roughly half from undergraduate students. Most respondents said they would prefer longer library hours during exam weeks, and many asked for more power outlets near the tables on the second floor.
+Measurements were taken with calibrated instruments; reported values are rounded and may differ slightly from the original logs. Missing entries indicate that no reading was recorded on that day.
+Page ID p04

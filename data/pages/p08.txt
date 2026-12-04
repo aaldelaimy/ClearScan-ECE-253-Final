@@ -1,0 +1,16 @@
+Shipping and Returns Policy
+The north building uses most of its water in the early morning, when the cooling towers start and the cafeteria begins preparing breakfast. Meter readings were collected every fifteen minutes for six weeks, and the largest daily peak occurred on a Tuesday after a long weekend.
+Bring a printed copy of the permission form, a refillable water bottle, and comfortable shoes for walking on uneven ground. The bus leaves the main entrance at eight sharp and will not wait for late arrivals. Lunch is provided, but please report any food allergies in advance.
+Reading Room Capacity
+Part Units Cost Sum
+Folders 185 25.50 4717.50
+Cables 234 56.29 13171.86
+Paper 170 12.70 2159.00
+Toner 233 15.71 3660.43
+Labels 122 61.53 7506.66
+Shot noise comes from the random arrival of photons at the sensor. Its variance equals the expected number of photons, so the relative noise is larger in dark regions. Read noise is added by the electronics and is roughly constant for every pixel.
+During the winter break, the building will be open from nine to five on weekdays only. Card access will be disabled on weekends, and the heating will be reduced to save energy. Anyone who needs to work late should contact the facilities office in advance.
+Students may reserve group study rooms up to seven days in advance. Each reservation lasts at most three hours, and rooms that remain empty for twenty minutes are released to the next person in line. Quiet floors do not allow phone calls or video meetings.
+A good backup plan keeps three copies of important files on at least two different kinds of storage, with one copy kept off site. Test the backups regularly by restoring a few files, because a backup that cannot be restored is not really a backup at all.
+Fine print test: small characters occupy very few pixels in a distant photograph, which makes them sensitive to noise, blur, and resampling during perspective correction.
+Page ID p08

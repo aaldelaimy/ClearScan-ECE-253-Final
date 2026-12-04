@@ -1,0 +1,42 @@
+{
+  "p01": {
+    "split": "tune",
+    "body_pt": 11
+  },
+  "p02": {
+    "split": "tune",
+    "body_pt": 11
+  },
+  "p03": {
+    "split": "tune",
+    "body_pt": 11
+  },
+  "p04": {
+    "split": "test",
+    "body_pt": 10
+  },
+  "p05": {
+    "split": "test",
+    "body_pt": 11
+  },
+  "p06": {
+    "split": "test",
+    "body_pt": 11
+  },
+  "p07": {
+    "split": "test",
+    "body_pt": 11
+  },
+  "p08": {
+    "split": "test",
+    "body_pt": 11
+  },
+  "p09": {
+    "split": "test",
+    "body_pt": 10
+  },
+  "p10": {
+    "split": "test",
+    "body_pt": 11
+  }
+}
