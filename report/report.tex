@@ -196,7 +196,7 @@ seen during parameter selection.
 
 \begin{table}[t]
 \centering
-\caption{Dataset. Real photos were taken with smartphones (iPhone 12 for the perspective and
+\caption{Dataset. Real photos were taken with an iPhone 15 (shadow and noise sets) and an iPhone 12 (perspective and
 distance sets); counts are tuning / test images.}
 \label{tab:data}
 \small
@@ -305,7 +305,7 @@ texture does not enter the comparison. Parameters are selected by grid search fo
 CER on the tuning pages; the baseline and the proposed method of each artifact share the same grid
 wherever their parameters overlap, so the comparison is not tilted by unequal tuning effort.
 
-\subsection{Shadow removal (Member 1)}
+\subsection{Shadow removal (Ayoob Al-Delaimy)}
 \textbf{Baselines.} Otsu thresholding, and adaptive Gaussian thresholding tuned over window
 $b\in\{7,11,15,25,41,61\}$\,px and constant $C\in\{5,10,15\}$ (selected: $b=15$, $C=15$).
 
@@ -324,7 +324,7 @@ selected setting is a 251\,px Gaussian background, adaptive threshold, $b=11$, $
 must be much larger than a character (so text does not leak into $B$) but smaller than the shadow
 features to be followed.
 
-\subsection{Noise reduction (Member 2)}
+\subsection{Noise reduction (Saalim Abdi)}
 \textbf{Baselines.} A Gaussian filter with kernel $\{3,5,7\}$ (selected 3) and NLM with a fixed
 strength $h$ (grid: 3, 4, 6, 8, 10, 12, 15, 21 and 28; selected $h=4$); NLM uses a $7{\times}7$ patch and
 $21{\times}21$ search window.
@@ -340,7 +340,7 @@ variation are selected, $\hat\sigma$ is biased low, but it is proportional to th
 (Sec.~\ref{sec:results}), and $k$ absorbs the scale factor. On the real photos the method selects
 $h=3$ for the three brighter levels and $h=6$--$8$ for the darkest one.
 
-\subsection{Perspective correction (Member 3)}
+\subsection{Perspective correction (Yusuf Amanullah)}
 \textbf{Baselines.} The affine transform maps the top-left, top-right and bottom-left clicked corners
 to a rectangle (the fourth corner is implied); the homography uses all four clicked corners. The
 output size follows the longer pair of opposite page edges, so no upsampling is introduced.
