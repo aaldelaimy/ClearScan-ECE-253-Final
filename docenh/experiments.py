@@ -170,8 +170,14 @@ def evaluate_image(root, row: dict, P: dict, corners: dict, truth: dict,
             rec["t_total"] = info["time_total"]
             if "corners" in t and info.get("corners") is not None and cfg.perspective == "auto":
                 rec["corner_err_px"] = perspective.corner_error(info["corners"], t["corners"])
-            if clean is not None and cfg.binarize == "none" and out.shape == clean.shape:
-                rec["psnr"], rec["ssim"] = psnr(clean, out), ssim(clean, out)
+            if clean is not None and cfg.binarize == "none":
+                ref = clean
+                if cfg.perspective in ("homography", "page") and manual is not None:
+                    # simulated noise is pixel-aligned with its clean photo: rectify the clean
+                    # reference with the same corners so PSNR / SSIM compare the same page region
+                    ref = perspective.homography_correct(clean, manual, cfg.aspect)
+                if out.shape == ref.shape:
+                    rec["psnr"], rec["ssim"] = psnr(ref, out), ssim(ref, out)
             if save_dir is not None:
                 save_dir.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(save_dir / f"{Path(row['image']).stem}__{cfg.name}.png"), out)

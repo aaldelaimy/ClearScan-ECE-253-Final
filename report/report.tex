@@ -1,0 +1,726 @@
+% ECE 253 final project report -- ICASSP 2027 template (spconf.sty, IEEEbib.bst)
+\documentclass{article}
+\usepackage{spconf,amsmath,amssymb,graphicx,booktabs,multirow,xcolor,tikz,hyperref}
+\usepackage{times}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\graphicspath{{figures/}}
+\setlength{\tabcolsep}{4pt}
+\setlength{\emergencystretch}{2em}
+
+% values from results/results.csv (simulated noise, page region, mean over test images)
+\newcommand{\psnrU}{30.0}\newcommand{\psnrG}{31.5}\newcommand{\psnrN}{31.8}\newcommand{\psnrA}{\textbf{35.8}}
+\newcommand{\ssimU}{0.606}\newcommand{\ssimG}{0.796}\newcommand{\ssimN}{0.679}\newcommand{\ssimA}{\textbf{0.910}}
+
+\title{ClearScan: Smartphone Document Enhancement under Shadows, Noise, and Perspective Distortion}
+\name{Ayoob Al-Delaimy, Saalim Abdi, Yusuf Amanullah}
+\address{Department of Electrical and Computer Engineering, University of California San Diego}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Smartphone photos of printed documents are often degraded by shadows and uneven lighting,
+low-light sensor noise, and perspective distortion, and each of these raises the error rate of
+optical character recognition (OCR). We study the three artifacts separately and together, using a
+fully classical pipeline (no network training) that first rectifies the page, then denoises it, and
+finally normalizes the illumination and binarizes the text. For each artifact we compare two
+established methods with a proposed modification: illumination normalization before thresholding,
+a noise-adaptive non-local means (NLM) filter whose strength is set from a noise estimate measured on
+flat paper, and automatic page-corner detection followed by a homography. We collected 93
+photographs of ten printed pages with known text and added controlled simulations (Poisson--Gaussian
+noise, synthetic warps, and a combined set). On held-out test pages, character error rate (CER) on
+real photographs falls from 36.3\% to 4.2--4.5\% for shadows, from 26.2\% to 16.7\% for noise
+(noise-adaptive NLM, best method), and from 44.1\% to 8.4--9.9\% for perspective. For photos with all
+three artifacts, the full pipeline is the best configuration on both real (55.1\%$\to$29.4\%) and
+simulated (58.0\%$\to$18.4\%) data, and removing any stage increases the error.
+\end{abstract}
+
+\begin{keywords}
+document enhancement, binarization, image denoising, non-local means, perspective correction, OCR
+\end{keywords}
+
+% ---------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Phones have replaced flatbed scanners for most everyday document capture: students photograph
+homework and lecture notes, workers photograph receipts and forms, and banking and government apps
+accept photos of checks and identity documents. Unlike a scanner, a phone camera has no control over
+the scene. A desk lamp or the photographer's own hand casts a shadow across the page, a dim room
+forces the sensor to work with few photons, and holding the phone at a convenient angle turns the
+rectangular page into a trapezoid. The resulting images are still legible to a person, but the
+downstream systems that consume them are not as forgiving.
+
+\textbf{Why the artifacts matter.} OCR engines such as Tesseract~\cite{smith2007} first binarize
+the page, then segment it into lines and characters. A shadow makes a single global threshold
+impossible: either the shadowed text disappears into the background or the shadowed paper becomes
+black. Sensor noise creates speckle that the binarizer turns into spurious dots and broken strokes,
+which become inserted or substituted characters. Perspective distortion makes text lines slanted and
+character sizes vary across the page, which breaks line segmentation. In our experiments, the
+unprocessed real photographs have a mean CER of 36\% (shadow), 26\% (low light), 44\% (perspective)
+and 55\% (all three together): a third to more than half of all characters are wrong, so the
+digitized text would be unusable for search, archiving, or automated form processing. The
+artifacts also interact. A shadow can hide the page edge needed for corner detection, noise adds
+false edges, and rectification resamples (and changes) the noise.
+
+\textbf{Approach.} We treat each artifact with a dedicated classical stage and chain them in the
+order perspective $\to$ denoising $\to$ illumination correction and binarization (Fig.~\ref{fig:pipeline}).
+For each stage, one team member compared two methods from the literature (at least one classical)
+and proposed a modification tailored to document photos: (i) normalizing the image by an estimate of
+the paper brightness before adaptive thresholding, (ii) choosing the NLM filtering strength from a
+noise estimate measured on flat paper regions, and (iii) detecting the four page corners
+automatically. All parameters are chosen on three tuning pages and then fixed for seven separate
+test pages. Accuracy is measured by OCR character error rate against the exact text of each printed
+page, supplemented by PSNR/SSIM and corner error on simulations with known ground truth.
+
+\textbf{Summary of results.} Every stage reduces CER by a large factor: illumination-aware
+thresholding cuts shadow CER from 36.3\% to about 4\%, perspective correction cuts it from 44.1\% to
+8--10\%, and NLM denoising reduces low-light CER by about a third, with the noise-adaptive variant the
+best method on both real (16.7\%) and simulated (16.7\% vs.\ 28.5\% for fixed NLM) noise. On photos
+with all three artifacts, the full pipeline in the proposed order gives the lowest error, and every
+stage-omission test is worse. Code, data and results are available on
+GitHub (Sec.~\ref{sec:github}).
+
+% ---------------------------------------------------------------------------------------------
+\section{Literature Review}
+\label{sec:lit}
+
+\subsection{Shadows and uneven illumination}
+\textbf{Classical methods.} Global thresholding picks one gray level for the whole page; Otsu's
+method~\cite{otsu1979} chooses the threshold that maximizes the between-class variance of the
+histogram. It is fast and parameter-free but assumes uniform lighting. Local (adaptive) methods
+compute a threshold per pixel from a window: Niblack~\cite{niblack1986} uses the local mean and
+standard deviation, $T=\mu+k\sigma$; Sauvola and Pietik\"ainen~\cite{sauvola2000} rescale the
+deviation term to suppress noise in empty background; Bradley and Roth~\cite{bradley2007} compare
+each pixel with the local mean computed from an integral image. A second family first estimates the
+\emph{background} (paper) surface and divides or subtracts it, turning a shading problem into a
+uniform one: Gatos et al.~\cite{gatos2006} interpolate the background after a preliminary
+Sauvola pass, and Lu et al.~\cite{lu2010} fit the background with polynomial smoothing before
+detecting stroke edges.
+
+\textbf{Learning methods.} Bako et al.~\cite{bako2016} estimate a shadow map from local paper-color
+clusters, BEDSR-Net~\cite{lin2020} predicts the background color with one network and removes the
+shadow with a second, and binarization networks such as the selectional auto-encoder of
+Calvo-Zaragoza and Gallego~\cite{calvo2019} and DeepOtsu~\cite{he2019} learn the
+enhancement and threshold jointly. They achieve strong results but need labeled training data and a
+GPU for practical speed.
+
+\textbf{Selected methods.} We use \emph{Otsu} (global, classical) and \emph{adaptive Gaussian
+thresholding} (local, classical): pixel $(x,y)$ is foreground if
+$I(x,y) < \sum_{(u,v)\in W} g(u,v) I(x{+}u,y{+}v) - C$, where $g$ is a Gaussian window of size
+$b\times b$ and $C$ a constant. Otsu fails as soon as the shadow and the paper overlap in the
+histogram; the adaptive method follows slow shading but its single window must be large enough to
+contain background next to every stroke and small enough to follow the shadow edge.
+
+\subsection{Low-light sensor noise}
+\textbf{Noise model.} With few photons, the recorded value is dominated by \emph{shot noise}
+(Poisson, variance proportional to the signal) plus approximately signal-independent \emph{read
+noise}~\cite{iso15739}. The Poisson--Gaussian model of Foi et al.~\cite{foi2008},
+$z = \tfrac{1}{\lambda}\big(\mathcal{P}(\lambda x) + \mathcal{N}(0,\sigma_r^2)\big)$, describes
+raw sensor data well; raising ISO amplifies both the signal and the noise but does not add light.
+Phones then apply their own denoising and compression, so the noise in a JPEG is weaker and
+spatially correlated.
+
+\textbf{Classical methods.} Linear Gaussian smoothing reduces noise variance but blurs edges; the
+bilateral filter~\cite{tomasi1998} weights neighbors by intensity similarity. Non-local means
+(NLM)~\cite{buades2005} averages pixels whose surrounding \emph{patches} are similar, wherever they
+are in the image, and BM3D~\cite{dabov2007} groups similar patches and filters them jointly in a
+3-D transform domain. Noise-level estimation, needed to set the strength of these filters, can be
+done with a Laplacian-difference operator (Immerk\ae r~\cite{immerkaer1996}) or from low-rank
+patches~\cite{liu2013}.
+
+\textbf{Learning methods.} DnCNN~\cite{zhang2017} learns the residual noise with a deep CNN,
+FFDNet~\cite{zhang2018} takes the noise level as an input map so one network covers many levels, and
+Noise2Noise~\cite{lehtinen2018} trains without clean targets. They outperform classical filters on
+natural images but require training data that matches the camera pipeline.
+
+\textbf{Selected methods.} We use a \emph{Gaussian filter} (classical baseline) and \emph{NLM}
+(classical, patch-based; well suited to text, because printed characters repeat the same
+patches many times across a page). NLM estimates
+$\hat u(p) = \sum_q w(p,q)\, v(q)$ with
+$w(p,q) \propto \exp\!\big(-\|v(\mathcal{N}_p)-v(\mathcal{N}_q)\|^2 / h^2\big)$,
+where $\mathcal{N}_p$ is a $7\times7$ patch, the search window is $21\times21$, and $h$ controls the
+strength: too small leaves noise, too large erases thin strokes. Choosing $h$ is the problem our
+modification addresses.
+
+\subsection{Perspective distortion}
+\textbf{Classical methods.} A flat page photographed from an angle is related to the fronto-parallel
+page by a planar homography $\mathbf{p}'\sim H\mathbf{p}$, $H\in\mathbb{R}^{3\times3}$ with 8 degrees
+of freedom, which is determined by four point correspondences~\cite{hartley2004}. An affine transform
+(6 degrees of freedom, three points) can model rotation, scale and shear but keeps parallel lines
+parallel, so it cannot undo the convergence of the page edges. Page corners can be found from edges
+(Canny~\cite{canny1986}) followed by contour tracing~\cite{suzuki1985} and polygon
+simplification~\cite{douglas1973}, or by detecting the four border lines with the Hough
+transform~\cite{duda1972}.
+
+\textbf{Learning methods.} DocUNet~\cite{ma2018} regresses a dense unwarping field with stacked
+U-Nets, and DewarpNet~\cite{das2019} first predicts the 3-D page shape. These handle curled and folded
+paper, which a homography cannot, at the cost of training on large synthetic datasets.
+
+\textbf{Selected methods.} Since our pages are flat, we use the \emph{affine} transform from three
+corners and the \emph{homography} from four manually clicked corners (both classical), and propose
+replacing the manual clicks with automatic corner detection.
+
+% ---------------------------------------------------------------------------------------------
+\section{Artifacts and Data Collection}
+\label{sec:data}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{inputs.png}
+\vspace{-6mm}
+\caption{Real test photographs: (a) hand shadow over half the page, (b) the lowest light level,
+(c) a steep camera angle, (d) all three artifacts at once (tilt, lamp shadow, dim light).}
+\label{fig:inputs}
+\vspace{-3mm}
+\end{figure*}
+
+\textbf{Artifacts.} (i) \emph{Shadows and uneven lighting}: a hand, an object, or a lamp placed to
+the side changes the paper brightness smoothly (lamp gradient) or abruptly (cast shadow edge). A
+global threshold then mislabels whole regions, and local thresholds can fail at the shadow boundary.
+(ii) \emph{Low-light sensor noise}: as the light drops, the sensor collects fewer photons, the shot
+noise grows relative to the signal, and the camera raises the gain (ISO) and exposure time; noise
+then produces speckle, broken strokes and merged characters after binarization.
+(iii) \emph{Perspective distortion}: tilting the phone makes the page a quadrilateral, so text lines
+are no longer horizontal and characters shrink with distance; OCR line segmentation and character
+classification both degrade. (iv) \emph{Combined}: all three at once, which is the realistic case for
+a quick photo in a dim room. (v) We also study \emph{camera distance}, which changes the number of
+pixels per character.
+
+\textbf{Printed pages and ground truth.} We generated ten letter-size pages (p01--p10) with
+paragraphs, headings, small print and a table, each with a unique page ID, and saved the exact text
+as the OCR reference. Body text is 10--11\,pt. Pages p01--p03 are \emph{tuning} pages and p04--p10
+are \emph{test} pages; no page is used in both groups, so all reported numbers are on documents never
+seen during parameter selection.
+
+\begin{table}[t]
+\centering
+\caption{Dataset. Real photos were taken with smartphones (iPhone 12 for the perspective and
+distance sets); counts are tuning / test images.}
+\label{tab:data}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Set & Pages & Tune/Test & Conditions \\
+\midrule
+Shadow & p01,03 / p04--07 & 8 / 16 & 4 shadow types \\
+Noise & p02 / p05,08 & 8 / 16 & 4 light levels $\times$ 2 \\
+Perspective & p01--03 / 6 pages & 9 / 18 & 15$^\circ$, 30$^\circ$, 45$^\circ$ \\
+Distance, flat & p02 / p06,09 & 3 / 6 & 20, 35, 50 cm \\
+Distance, comb. & p02 / p06,09 & 3 / 6 & 20, 35, 50 cm \\
+\midrule
+Sim.\ noise & 5 pages & 3 / 12 & 3 levels \\
+Sim.\ warp & 5 pages & 3 / 12 & 3 strengths \\
+Sim.\ combined & p01,03 / p04--07 & 16 / 32 & easy, hard \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\textbf{Real photographs (93).} Table~\ref{tab:data} and Fig.~\ref{fig:inputs} summarize the
+data. \emph{Shadow} (24): each page was photographed from directly above with four shadow types:
+small (hand or pen), half the page, most of the page, and a lamp placed to the side (a smooth
+gradient). \emph{Noise} (24): the phone was fixed on a stand with focus locked and only the room light
+changed, giving four light levels with two repeated shots each. The noise our estimator measures on
+the paper is $\hat\sigma=1.7, 1.1, 1.4$ and $3.2$ gray levels for levels 1--4.
+\emph{Perspective} (27): flat pages photographed at about 15$^\circ$, 30$^\circ$ and
+45$^\circ$ from straight down, all four corners visible, mostly on a dark, speckled surface; the
+three p08 photos were taken on a light table, which tests the low-contrast case. \emph{Distance} (18): three pages photographed from 20, 35 and 50\,cm,
+measured from lens to page, once flat under even light (ISO 320--400, 1/60\,s) and once with all
+three artifacts (ISO 1000--2500, 1/19--1/15\,s). At 20\,cm a letter page does not fit in the
+frame of the 1$\times$ lens, so those photos show only part of the page. The shadow and noise photos
+are 1200--1500\,$\times$\,1600\,px, and the perspective and distance photos are
+4032\,$\times$\,3024\,px with EXIF exposure data. The four page corners were marked by hand in
+a browser tool for every photo in which the page is fully visible (90 of 93); the tool showed the
+outline found by a corner detector as a suggestion, which the annotator accepted when it lay on the
+page corners (61 photos) and otherwise replaced by clicking the corners. These corners drive
+the manual-homography baseline, the page region used for evaluation, and the character-height
+estimates. The flat 35\,cm photos (p02, p06, p09) and the brightest noise level (p05, p08) serve as
+clean references for the simulations.
+
+\textbf{Simulations (78).} Following the proposal, simulations supplement the real photographs and
+are always reported separately. (i) \emph{Poisson--Gaussian noise} is added to the five clean
+references at $\lambda = 400, 150, 60$ photons at white with read noise $\sigma_r=3$ (true noise
+$\sigma = 7.5, 12.5, 20.1$ gray levels on the paper), which gives known noise levels for testing
+the estimator and aligned clean images for PSNR/SSIM~\cite{wang2004}.
+(ii) \emph{Synthetic warps} move the image corners inward by up to 8\%, 16\% or 24\% of the image
+size; the true page corners are the clicked corners mapped through the warp, which measures corner
+error exactly. (iii) A \emph{combined} set applies a synthetic warp and simulated low-light noise
+to each real shadow photo: \emph{easy} (8\% warp, $\lambda=400$) and \emph{hard} (24\% warp,
+$\lambda=60$). It has real shadows, controlled perspective and noise, and known corners, and makes the
+stage-omission tests possible at a larger scale than the real combined set.
+
+% ---------------------------------------------------------------------------------------------
+\section{Approach}
+\label{sec:approach}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, text width=7.7cm, minimum height=0.62cm, inner sep=2pt},
+  prop/.style={box, fill=blue!7, draw=blue!60!black},
+  arr/.style={-{Stealth[length=2.2mm]}, thick},
+  node distance=2.6mm]
+\node[box] (in) {\textbf{Smartphone photo} (one or all three artifacts), grayscale};
+\node[prop, below=of in] (p) {\textbf{1. Perspective}: affine / homography (clicked) / \textbf{automatic corners*}\\[-1pt]
+  {\tiny blur, Canny, contours, page-shape check, ordered corners, homography}};
+\node[prop, below=of p] (d) {\textbf{2. Denoising}: Gaussian / NLM, fixed $h$ / \textbf{noise-adaptive NLM*}\\[-1pt]
+  {\tiny $\hat\sigma$ from flat paper blocks; $h \leftarrow$ level nearest to $k\hat\sigma$}};
+\node[prop, below=of d] (b) {\textbf{3. Illum.\ + binarization}: Otsu / adaptive / \textbf{normalized + adaptive*}\\[-1pt]
+  {\tiny $B \leftarrow$ closing or large blur; $I_c = \mathrm{clip}(I\,m/(B+\epsilon))$; threshold}};
+\node[box, below=of b] (o) {\textbf{OCR} (Tesseract 5, fixed settings): CER vs.\ page text;\\[-1pt] {\tiny PSNR/SSIM, corner error, processing time}};
+\draw[arr] (in) -- (p); \draw[arr] (p) -- (d); \draw[arr] (d) -- (b); \draw[arr] (b) -- (o);
+\end{tikzpicture}
+\vspace{-2mm}
+\caption{Proposed pipeline (P$\to$D$\to$B). Each stage compares two literature methods with a
+proposed modification (*, shaded). Single-artifact experiments run one stage; combined photos run all
+three, and stage-omission and reordering (D$\to$P$\to$B) tests remove or swap stages.}
+\label{fig:pipeline}
+\vspace{-3mm}
+\end{figure}
+
+\subsection{Overall approach}
+Figure~\ref{fig:pipeline} shows the pipeline. Perspective comes first so that the later stages
+operate on a rectangular page at a consistent scale, with the desk removed; this also makes the
+background estimate and the noise estimate see only paper and text. Denoising is applied to the
+grayscale page before any thresholding, because a binary image has already discarded the gray-level
+detail a denoiser needs. Illumination correction and binarization come last, directly before OCR.
+
+\textbf{Evaluation protocol.} OCR uses Tesseract~5~\cite{smith2007} (LSTM engine, English, page
+segmentation mode 6) with identical settings for every method. Outputs are resized to 2000\,px width
+before OCR, except in the distance study, which uses native resolution so that the pixels per
+character are not changed. The main metric is the character error rate
+\begin{equation}
+\mathrm{CER}=\frac{S+D+I}{N},
+\label{eq:cer}
+\end{equation}
+where $S,D,I$ are the substitutions, deletions and insertions of the Levenshtein
+alignment~\cite{levenshtein1966} between the OCR output and the reference text of $N$ characters,
+after collapsing whitespace. CER is clipped at 1 (nothing usable), and an output for which no page
+could be found counts as CER\,=\,1 rather than being excluded. ``Unprocessed'' is the grayscale photo.
+For the single-artifact shadow and noise photos, every method, unprocessed included, is evaluated on
+the page region rectified with the clicked corners, so all methods see the same pixels and the desk
+texture does not enter the comparison. Parameters are selected by grid search for the lowest mean
+CER on the tuning pages; the baseline and the proposed method of each artifact share the same grid
+wherever their parameters overlap, so the comparison is not tilted by unequal tuning effort.
+
+\subsection{Shadow removal (Member 1)}
+\textbf{Baselines.} Otsu thresholding, and adaptive Gaussian thresholding tuned over window
+$b\in\{7,11,15,25,41,61\}$\,px and constant $C\in\{5,10,15\}$ (selected: $b=15$, $C=15$).
+
+\textbf{Proposed: illumination normalization.} We estimate the paper brightness $B(x,y)$ and divide
+it out:
+\begin{equation}
+I_c(x,y)=\mathrm{clip}\!\left(\frac{I(x,y)\,m}{B(x,y)+\epsilon},\,0,\,255\right),
+\label{eq:norm}
+\end{equation}
+with target brightness $m=230$. $B$ is estimated either by a grayscale morphological closing
+(dilation then erosion), which removes dark strokes narrower than the kernel, or by a large Gaussian
+blur; both are computed at quarter resolution for speed. After normalization the paper is nearly
+uniform, so the result is thresholded either adaptively or by Otsu. The background method, kernel
+size $\{51,101,151,251\}$\,px, threshold type and the same $(b,C)$ grid were tuned jointly; the
+selected setting is a 251\,px Gaussian background, adaptive threshold, $b=11$, $C=15$. The kernel
+must be much larger than a character (so text does not leak into $B$) but smaller than the shadow
+features to be followed.
+
+\subsection{Noise reduction (Member 2)}
+\textbf{Baselines.} A Gaussian filter with kernel $\{3,5,7\}$ (selected 3) and NLM with a fixed
+strength $h$ (grid: 3, 4, 6, 8, 10, 12, 15, 21 and 28; selected $h=4$); NLM uses a $7{\times}7$ patch and
+$21{\times}21$ search window.
+
+\textbf{Proposed: noise-adaptive NLM.} Instead of one $h$ for every photo, we estimate the noise of
+each photo and choose $h$ from the same small set of levels. The estimator splits the page into
+$16{\times}16$ blocks, keeps the brighter half (paper, excluding dark shadow and desk), and of those the
+10\% with the lowest standard deviation (blank paper without text); $\hat\sigma$ is the median standard
+deviation of these blocks. The strength is the level nearest to $k\hat\sigma$. We tuned
+$k\in\{0.5,0.75,1,1.5,2,3\}$ and also tried the Immerk\ae r estimator~\cite{immerkaer1996} as an
+alternative; the flat-block estimator with $k=2$ was selected. Because the blocks with the lowest
+variation are selected, $\hat\sigma$ is biased low, but it is proportional to the true noise
+(Sec.~\ref{sec:results}), and $k$ absorbs the scale factor. On the real photos the method selects
+$h=3$ for the three brighter levels and $h=6$--$8$ for the darkest one.
+
+\subsection{Perspective correction (Member 3)}
+\textbf{Baselines.} The affine transform maps the top-left, top-right and bottom-left clicked corners
+to a rectangle (the fourth corner is implied); the homography uses all four clicked corners. The
+output size follows the longer pair of opposite page edges, so no upsampling is introduced.
+
+\textbf{Proposed: automatic corners.} The photo is converted to grayscale, downscaled to 800\,px
+width, smoothed ($5\times5$ Gaussian), and edges are found with Canny (thresholds 50/150) and dilated.
+Contours~\cite{suzuki1985} are visited from the largest convex hull down; each hull is simplified with
+Douglas--Peucker~\cite{douglas1973} ($\epsilon=2\%$ of the perimeter), and the first four-sided polygon
+that passes a \emph{page-shape check} is accepted: convex, at least 5\% of the image, opposite sides
+within a factor of 2.5 of each other, and a side ratio between 0.9 and 2.2 (a letter page is 1.29).
+If no edge contour passes, a second pass uses the bright paper region (Otsu mask with closing). The
+corners are ordered (TL, TR, BR, BL), scaled back to full resolution, and used in the same homography
+as the baseline. If detection fails, the clicked corners are used and the case is counted separately.
+A sub-pixel refinement by line fitting was also implemented and tested on the tuning pages; it did not
+lower CER there and is disabled.
+
+\subsection{Combined artifacts}
+Combined photos run the three stages in the order P$\to$D$\to$B with the proposed method in every
+stage. Because the shadow and noise settings above were tuned on photos with only one artifact, the
+combined pipeline's settings are tuned on the combined tuning images (real p02 photos and simulated
+p01/p03 images) over background kernel $\{151,251\}$, window $\{15,25,41,61\}$, $C\in\{10,15\}$,
+threshold type, and $k\in\{1,1.5,2,3\}$; the selected setting ($151$\,px, $b=25$, $C=15$, adaptive,
+$k=1$) is used for every combined variant, so the variants differ only in their stages. The variants
+are: \emph{full} P$\to$D$\to$B; the alternative order D$\to$P$\to$B; and the full pipeline with each
+stage left out in turn.
+
+% ---------------------------------------------------------------------------------------------
+\subsection{Results and comparisons}
+\label{sec:results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{single_real.pdf}
+\vspace{-6mm}
+\caption{Single-artifact results on real test photographs (mean CER, lower is better). Proposed
+methods are blue and hatched (*).}
+\label{fig:single}
+\vspace{-3mm}
+\end{figure}
+
+\textbf{Shadows.} Fig.~\ref{fig:single} (top) and Table~\ref{tab:cond}. Otsu \emph{increases} the
+error (45.3\% vs.\ 36.3\% unprocessed): with a shadow on the page, one threshold turns either the
+shadow or the text black. Both illumination-aware methods reduce CER about ninefold, to 4.2\%
+(adaptive) and 4.5\% (normalized + adaptive), with medians of 3.9\% and 4.2\%. The two are within
+0.5 points on every shadow type and every test page, and the proposed
+method had the lower error on the tuning pages (2.2\% vs.\ 2.3\%) and on the ``small'' shadows of the
+test pages (3.8\% vs.\ 4.0\%). Fig.~\ref{fig:shadowex} shows why Otsu fails and how both local methods
+recover the text under the shadow.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{shadow_methods.png}
+\vspace{-6mm}
+\caption{Shadow methods on a test photo (p04, hand shadow over half the page), page region. Otsu
+loses the shadowed text; the adaptive and the proposed normalized methods both recover it.}
+\label{fig:shadowex}
+\vspace{-3mm}
+\end{figure*}
+
+\textbf{Noise, real photographs.} NLM is clearly better than Gaussian smoothing, which blurs the
+strokes and is worse than doing nothing (30.9\% vs.\ 26.2\%). The noise-adaptive NLM gives the lowest
+error: 16.7\% mean and 7.7\% median, versus 17.5\% and 8.4\% for the tuned fixed NLM, and it is the
+best method on both test pages (p05: 13.6\% vs.\ 14.2\%; p08: 19.8\% vs.\ 20.8\%). The largest gain is
+at the darkest level (Table~\ref{tab:cond}): 55.4\% unprocessed, 32.4\% with fixed NLM and 30.2\%
+with the adaptive method, which raised $h$ for these noisier photos.
+
+\begin{table}[t]
+\centering
+\caption{CER (\%) by capture condition on real test photos. Proposed method in the last column.}
+\label{tab:cond}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Shadow type & Unproc. & Otsu & Adaptive & Norm.+ad.* \\
+\midrule
+small & 14.0 & 19.6 & 4.0 & \textbf{3.8} \\
+lamp from side & 26.2 & 35.8 & \textbf{2.4} & 2.8 \\
+most of page & 45.6 & 56.9 & \textbf{4.1} & 4.5 \\
+half page & 59.3 & 68.7 & \textbf{6.3} & 6.7 \\
+\midrule
+Light level ($\hat\sigma$) & Unproc. & Gauss. & NLM & Adapt.\,NLM* \\
+\midrule
+level 1 (1.7) & 28.2 & 39.3 & 27.7 & \textbf{26.2} \\
+level 2 (1.1) & 5.5 & 10.5 & \textbf{2.8} & 3.1 \\
+level 3 (1.4) & 15.5 & 24.9 & \textbf{7.1} & 7.3 \\
+level 4 (3.2) & 55.4 & 48.8 & 32.4 & \textbf{30.2} \\
+\midrule
+Camera angle & Unproc. & Affine & Homog. & Auto* \\
+\midrule
+$\sim$15$^\circ$ & 17.7 & 12.8 & 4.5 & \textbf{3.7} \\
+$\sim$30$^\circ$ & 54.8 & 33.5 & \textbf{7.1} & 8.9 \\
+$\sim$45$^\circ$ & 59.7 & 48.0 & \textbf{13.6} & 17.0 \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\textbf{Noise, simulations.} With known noise (Table~\ref{tab:simnoise}, Fig.~\ref{fig:sim}),
+the advantage of adapting the strength is large: 16.7\% CER for the adaptive NLM versus 28.5\% for
+fixed NLM and 30.4\% for the Gaussian filter. The fixed $h=4$ that suits the real photos is far too
+weak for $\sigma=12$--$20$, while the adaptive method raises $h$ to 13.5 and 21 on average. The
+estimate tracks the true noise almost perfectly ($r=0.994$, Fig.~\ref{fig:noiseest}), which is what
+makes the choice of $h$ reliable. On image quality, the adaptive NLM gives the highest PSNR and SSIM
+against the clean reference (Table~\ref{tab:simnoise}).
+
+\begin{table}[t]
+\centering
+\caption{Simulated Poisson--Gaussian noise (test pages): CER (\%) per noise level, and PSNR (dB)
+and SSIM against the aligned clean page.}
+\label{tab:simnoise}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & low & med. & high & mean & PSNR & SSIM \\
+\midrule
+Unprocessed & 24.7 & 33.9 & 51.7 & 36.8 & \psnrU & \ssimU \\
+Gaussian & 19.4 & 26.0 & 45.9 & 30.4 & \psnrG & \ssimG \\
+NLM, $h=4$ & \textbf{8.8} & 30.1 & 46.7 & 28.5 & \psnrN & \ssimN \\
+Adaptive NLM* & 9.1 & \textbf{12.6} & \textbf{28.4} & \textbf{16.7} & \psnrA & \ssimA \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{single_sim.pdf}
+\vspace{-6mm}
+\caption{Simulations with known ground truth (test pages): Poisson--Gaussian noise and synthetic
+perspective warps.}
+\label{fig:sim}
+\vspace{-3mm}
+\end{figure}
+
+\textbf{Perspective.} Rectification is the single most effective step for angled photos
+(Fig.~\ref{fig:single}, bottom): CER drops from 44.1\% to 8.4\% with the clicked-corner homography
+and 9.9\% with automatic corners. The affine transform only reaches 31.4\% because it cannot undo the
+convergence of the page edges, and its error grows quickly with the angle (12.8\%, 33.5\%, 48.0\% at
+15$^\circ$, 30$^\circ$, 45$^\circ$, Table~\ref{tab:cond}). Automatic detection found the page in 17
+of 18 real test photos and in 11 of 12 synthetic warps; its median CER (5.2\%) is \emph{lower} than
+with clicked corners (6.2\%), and at small angles it is better on average (3.7\% vs.\ 4.5\%), because
+the two outlines are usually within a few pixels and small differences in where the edge is
+placed change the OCR result. The mean is pulled up by one page: on the three p08 photos, taken on a
+light table, the detector outlines the whole table instead of the paper (Sec.~\ref{sec:disc}); without
+p08, automatic and clicked corners give the same mean CER (7.8\%).
+On synthetic warps the median corner error is 5.6\,px and only 1 of 12 exceeds 15\,px.
+Fig.~\ref{fig:perspex} shows a detected outline and the rectified page.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{perspective_example.png}
+\vspace{-6mm}
+\caption{Automatic corner detection on a real test photo (p04, $\sim$30$^\circ$) and the homography
+output (CER 78.8\%$\to$10.9\%).}
+\label{fig:perspex}
+\vspace{-3mm}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\columnwidth]{noise_estimate.pdf}
+\vspace{-3mm}
+\caption{Estimated noise $\hat\sigma$ vs.\ the known noise of the simulations (test pages).}
+\label{fig:noiseest}
+\vspace{-3mm}
+\end{figure}
+
+\textbf{All three artifacts.} Fig.~\ref{fig:combined} and Table~\ref{tab:comb} give the stage-omission
+and ordering tests. On the real combined photos, the full pipeline reduces CER from 55.1\% to
+29.4\%; on the simulated combined set, from 58.0\% to 18.4\%. It is the best configuration on both.
+Every omitted stage hurts: without perspective correction CER rises to 85.8\% (real) and 64.6\%
+(simulated), because the binarized desk and the slanted lines produce long runs of inserted
+characters; without denoising to 52.3\% and 67.1\%, because thresholding a noisy image creates
+speckle (on the hard simulated images, every output without denoising was unreadable); and without
+illumination correction and binarization to 39.4\% and 42.4\%. Swapping the first two stages
+(D$\to$P$\to$B) is close on the real photos (29.7\%) but worse on the simulated set (20.7\%, and
+34.6\% vs.\ 25.9\% on the hard images), and it is about twice as slow (Table~\ref{tab:time}) because
+NLM then runs on the whole frame instead of the rectified page. Fig.~\ref{fig:stages} shows the
+output of each stage on a real combined photo.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{combined.pdf}
+\vspace{-6mm}
+\caption{Combined artifacts: full pipeline vs.\ stage omission and alternative order (test pages).}
+\label{fig:combined}
+\vspace{-3mm}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Combined artifacts, CER (\%) on test pages. Real photos by distance; simulated by difficulty.}
+\label{tab:comb}
+\small
+\begin{tabular}{@{}lccc|ccc@{}}
+\toprule
+& \multicolumn{3}{c|}{Real (distance)} & \multicolumn{3}{c}{Simulated} \\
+Variant & 20\,cm & 35\,cm & 50\,cm & easy & hard & all \\
+\midrule
+Unprocessed & \textbf{42.2} & 40.2 & 83.0 & 43.4 & 72.6 & 58.0 \\
+No perspective & 57.5 & 100 & 100 & 68.0 & 61.2 & 64.6 \\
+No denoising & 81.3 & 27.8 & 47.8 & 34.2 & 100 & 67.1 \\
+No illum.+bin. & 57.7 & 23.0 & 37.4 & 39.0 & 45.9 & 42.4 \\
+Order D$\to$P$\to$B & 48.2 & \textbf{3.4} & 37.4 & \textbf{6.9} & 34.6 & 20.7 \\
+Full P$\to$D$\to$B* & 46.8 & 5.2 & \textbf{36.3} & 10.9 & \textbf{25.9} & \textbf{18.4} \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{stages.png}
+\vspace{-6mm}
+\caption{The full pipeline on a real combined test photo (p06, 35\,cm, ISO 1250): automatic
+rectification, noise-adaptive NLM, illumination normalization and adaptive thresholding (crops of the
+rectified page). CER: 11.5\% unprocessed, 3.7\% after the pipeline.}
+\label{fig:stages}
+\vspace{-3mm}
+\end{figure*}
+
+\textbf{Camera distance.} Fig.~\ref{fig:distance} and Table~\ref{tab:comb}. Moving from 20 to 50\,cm
+shrinks the body text from 43--65\,px to about 25\,px tall (estimated from the page corners;
+Fig.~\ref{fig:distance}). For flat,
+evenly lit pages the OCR error is low at every distance (unprocessed 1.8--5.3\%), and the main finding
+concerns the local thresholds: with windows tuned on the 1200--1600\,px shadow photos, the
+adaptive and normalized methods degrade close to the page (adaptive 6.9\%, normalized + adaptive
+22.0\% at 20\,cm vs.\ 1.2\% and 1.7\% at 50\,cm), while Otsu, which has no window, stays at
+0.4--1.9\%. Re-tuning the windows for each distance on the tuning pages lowers the 20\,cm error of the
+normalized method to 15.9\%. The selected windows did not grow as the camera got closer (7\,px at
+20\,cm, 11\,px at 35\,cm, 41\,px at 50\,cm, each with a 151--251\,px background kernel), so our data do
+not support the hypothesis that closer photos simply need larger windows; with only one tuning page per
+distance, the window choice at each distance is also not very stable. With all three artifacts, the full pipeline is best at 35 and
+50\,cm (5.2\% and 36.3\% vs.\ 40.2\% and 83.0\% unprocessed). At 20\,cm, where the page does not fit in
+the frame, no method beats the unprocessed photo (42.2\%): with the page edges outside the image,
+rectification cannot find the true corners.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{distance.pdf}
+\vspace{-6mm}
+\caption{CER vs.\ camera distance (native resolution); x-axis labels give the estimated character
+height in pixels.}
+\label{fig:distance}
+\vspace{-3mm}
+\end{figure}
+
+\textbf{Processing time.} Table~\ref{tab:time} lists the mean time per stage on one laptop CPU
+(single thread). Illumination normalization adds 13\,ms over plain adaptive thresholding and automatic
+detection 65\,ms over the clicked homography; NLM is the most expensive stage (0.30\,s on a shadow or
+noise page, about 3.5\,s on a 12\,MP combined photo), and OCR takes about 1\,s per page. The proposed
+modifications therefore cost little compared with OCR itself, while the P$\to$D$\to$B order halves the
+denoising time relative to D$\to$P$\to$B.
+
+\begin{table}[t]
+\centering
+\caption{Mean processing time per image (s), test pages.}
+\label{tab:time}
+\small
+\begin{tabular}{@{}lc|lc@{}}
+\toprule
+Stage / method & time & Stage / method & time \\
+\midrule
+Adaptive threshold & 0.003 & NLM, fixed $h$ & 0.30 \\
+Norm.+adaptive* & 0.016 & Adaptive NLM* & 0.30 \\
+Homography (clicked) & 0.022 & OCR (2000\,px page) & $\sim$1.0 \\
+Automatic corners* & 0.087 & Full P$\to$D$\to$B (real) & 3.6 \\
+Gaussian filter & $<$0.001 & Order D$\to$P$\to$B (real) & 6.7 \\
+\bottomrule
+\end{tabular}
+\vspace{-3mm}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\subsection{Discussion}
+\label{sec:disc}
+
+\textbf{Shadow removal.} \emph{Pros:} both local methods remove the effect of hand, object and lamp
+shadows almost completely (ninefold CER reduction) at negligible cost; normalization makes the paper
+uniform, so its output is also a cleaner grayscale image and a global threshold becomes possible.
+\emph{Cons:} once a well-tuned adaptive threshold is used, the explicit background division adds
+little for OCR. The adaptive threshold already compares each pixel with its local mean, which is
+itself a background estimate, so on our shadows the two are nearly equivalent (within 0.5 points;
+the normalized method is ahead on small shadows and on the tuning pages, slightly behind on the
+larger shadows). The extra step costs 13\,ms per page, and both methods depend on window sizes
+measured in pixels, which do not transfer across capture distances (distance study).
+
+\textbf{Noise reduction.} \emph{Pros:} the noise-adaptive NLM is the best method on real and
+simulated noise; it adapts without any manual input, and its estimate is accurate on known noise
+($r=0.994$). Its benefit grows with the range of noise levels: on the real photos (where the phone's
+own processing keeps $\hat\sigma$ between 1 and 3) it improves on a well-tuned fixed NLM by about one
+point, but under strong simulated noise it cuts the error almost in half, because any single fixed
+$h$ is wrong for most of the range. \emph{Cons:} NLM is the slowest stage; the estimator is biased low
+(it picks the quietest blocks) and depends on there being blank paper; and phones denoise and compress the JPEG before we see it, so the real
+noise is weaker and less regular than the Poisson--Gaussian model, which limits how much any
+denoiser can recover on the real photos. The Gaussian filter is fast but blurs thin strokes and
+is not suitable for text.
+
+\textbf{Perspective correction.} \emph{Pros:} the homography removes most of the error, automatic
+detection removes the need for user clicks, and when it finds the page it is as accurate as manual
+clicks (within 6\,px of the clicked corners on 13 of 18 real test photos). The page-shape check discards outlines that
+cannot be a page, such as thin strips or shapes with very unequal opposite sides. \emph{Cons:} detection
+is the most fragile component. It fails when the paper does not contrast with the background: on the
+light table (p08) the largest page-like outline is the table itself, so the output contains the page
+with a wide border, and the error on the steep p08 view rises from 17.9\% to 39.1\%. It also cannot
+work when part of the page is outside the frame (20\,cm). Neither
+transform handles curled pages, which would require a dense warp~\cite{ma2018,das2019}. The affine
+baseline is not adequate beyond small angles.
+
+\textbf{Combined pipeline.} The stage-omission tests show that the three corrections are
+complementary: each stage removes a different source of error, and the largest single loss comes from
+skipping perspective correction, because the later stages then also process the desk and slanted
+text. The proposed order P$\to$D$\to$B is the most accurate overall and the fastest; denoising first is
+competitive only on mild degradations and clearly worse on strongly warped, noisy images. A
+likely reason is that, before rectification, the noise estimate and NLM operate on the whole frame,
+including the desk, and the warped text is denoised before it is resampled. Errors still
+accumulate: a wrong corner estimate cannot be repaired by later stages, and settings tuned for one
+artifact are not optimal when the artifacts interact, which is why the combined pipeline is tuned on
+combined tuning images.
+
+% ---------------------------------------------------------------------------------------------
+\section{Summary and Future Work}
+\label{sec:summary}
+
+We built and evaluated a classical pipeline for smartphone document photos with shadows, low-light
+noise and perspective distortion, on 93 real photographs of ten pages with known text plus labeled
+simulations, with all parameters selected on separate tuning pages. Each stage greatly reduces the OCR
+error on its artifact: shadows 36.3\%$\to$4.2--4.5\%, perspective 44.1\%$\to$8.4--9.9\%, and low-light
+noise 26.2\%$\to$16.7\%. The noise-adaptive NLM is the best denoiser on real and simulated noise
+(16.7\% vs.\ 28.5\% for fixed NLM on simulated noise), automatic corner detection matches clicked
+corners without user input (median 5.2\% vs.\ 6.2\%), and illumination normalization matches the best
+adaptive threshold. For photos with all three artifacts, the full pipeline in the order
+perspective$\to$denoise$\to$binarize is the best configuration (real 55.1\%$\to$29.4\%, simulated
+58.0\%$\to$18.4\%), and removing any stage increases the error.
+
+\textbf{Future work.} (i) \emph{Scale-aware windows}: set the threshold window and background kernel
+from the measured character height, instead of fixed pixel sizes, so that one setting works at every
+distance. (ii) \emph{Better noise handling}: estimate signal-dependent (Poisson--Gaussian) noise
+parameters~\cite{foi2008} and use BM3D~\cite{dabov2007} or a noise-level-aware network such as
+FFDNet~\cite{zhang2018}; capture RAW images to avoid the phone's own denoising. (iii) \emph{Robust corner
+detection}: combine contours with Hough line fitting~\cite{duda1972}, check the candidate outline for
+text inside it, and handle pages that extend past the frame from the visible edges and the known page
+aspect ratio. (iv) \emph{Curved pages}: replace the homography with a learned dense warp
+(DocUNet~\cite{ma2018}, DewarpNet~\cite{das2019}). (v) \emph{Joint tuning and ordering}: choose each
+stage's parameters from the detected artifacts of the specific photo, e.g., skip denoising when
+$\hat\sigma$ is small. (vi) \emph{Larger evaluation}: more pages, phones and lighting conditions, and
+learned shadow-removal baselines~\cite{lin2020}.
+
+% ---------------------------------------------------------------------------------------------
+\section{Team Member Contribution}
+\label{sec:team}
+
+All three team members contributed equally to the project (planning, data collection, implementation,
+experiments, and writing):
+
+\begin{center}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Team member & Contribution \\
+\midrule
+Ayoob Al-Delaimy & 33.3\% \\
+Saalim Abdi & 33.3\% \\
+Yusuf Amanullah & 33.3\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ---------------------------------------------------------------------------------------------
+\section{GitHub}
+\label{sec:github}
+
+All materials needed to reproduce this work (code, the 93 photographs with metadata and clicked
+corners, the printed pages and their reference text, tuned parameters, results, figures, and a README
+with step-by-step instructions) are available at:
+\url{https://github.com/aaldelaimy/ClearScan-ECE-253-Final}.
+
+\vfill\pagebreak
+
+\bibliographystyle{IEEEbib}
+\bibliography{refs}
+
+\end{document}

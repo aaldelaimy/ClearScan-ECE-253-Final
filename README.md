@@ -37,6 +37,7 @@ data/pages/        the 10 printed pages: PNG, exact text (pNN.txt), pages_to_pri
 data/real/         the photographs (images/), metadata.csv, clicked page corners (corners.json)
 config/params.json parameters selected on the tuning pages (used for the reported results)
 results/           results.csv (one row per image x method), tuning.csv, summary.md, figures/
+report/            final report (report.pdf, LaTeX source, ICASSP 2027 style files, figures/)
 ```
 
 ## Dataset
@@ -71,6 +72,7 @@ python scripts/simulate.py                # data/simulated (Poisson-Gaussian noi
 python scripts/tune.py --data data/real data/simulated   # parameters from the tuning pages -> config/params.json
 python scripts/run_experiments.py         # results/results.csv  (all test images x all methods)
 python scripts/make_figures.py            # results/summary.md and results/figures/
+python scripts/report_figures.py          # report/figures/ (then: cd report && latexmk -pdf report.tex)
 ```
 `config/params.json` and `data/real/corners.json` are included, so `run_experiments.py` can be run
 directly to reproduce the reported numbers without re-tuning.
