@@ -251,6 +251,14 @@ to each real shadow photo: \emph{easy} (8\% warp, $\lambda=400$) and \emph{hard}
 $\lambda=60$). It has real shadows, controlled perspective and noise, and known corners, and makes the
 stage-omission tests possible at a larger scale than the real combined set.
 
+\textbf{Why simulations rather than a public dataset.} (i) \emph{Ground truth}: we score CER
+against each page's exact text, while public benchmarks such as DocUNet~\cite{ma2018} give a flat
+scan, not a transcription. (ii) \emph{Control}: public photos mix artifacts at unknown strengths; we
+need one artifact at known levels, with the true noise $\sigma$, true corners and an aligned clean
+image for PSNR/SSIM. (iii) \emph{Scope}: public dewarping sets are mostly curled
+paper~\cite{ma2018,das2019}, beyond a homography. (iv) \emph{Consistency}: simulations reuse our pages
+and tune/test split, so no test page leaks into tuning.
+
 % ---------------------------------------------------------------------------------------------
 \section{Approach}
 \label{sec:approach}
